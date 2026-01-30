@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Змейка</title>
+    <style>
+        body {
+            background-color: #111;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+        canvas {
+            background-color: #000;
+            display: block;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: limegreen;
+            border: none;
+            border-radius: 5px;
+            color: #000;
+            margin: 2px;
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 10px;
+        }
+        .horizontal {
+            display: flex;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+<h2>Счёт: <span id="score">0</span></h2>
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+<button id="restartBtn">Начать заново</button>
+
+<!-- Кнопки управления для мобильного -->
+<div class="controls">
+    <button onclick="setDirection(0,-1)">↑</button>
+    <div class="horizontal">
+        <button onclick="setDirection(-1,0)">←</button>
+        <button onclick="setDirection(1,0)">→</button>
+    </div>
+    <button onclick="setDirection(0,1)">↓</button>
+</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const scoreDisplay = document.getElementById("score");
+const restartBtn = document.getElementById("restartBtn");
+
+const cellSize = 20;
+const cols = canvas.width / cellSize;
+const rows = canvas.height / cellSize;
+
+let snake = [];
+let dx = 1;
+let dy = 0;
+let food = {};
+let score = 0;
+let game;
+
+// старт игры
+function startGame() {
+    clearInterval(game);
+    snake = [{x: Math.floor(cols/2), y: Math.floor(rows/2)}];
+    dx = 1;
+    dy = 0;
+    score = 0;
+    scoreDisplay.textContent = score;
+    placeFood();
+    game = setInterval(draw, 100);
+}
+
+// рисуем змейку и еду
+function draw() {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // еда
+    ctx.fillStyle = "red";
+    ctx.fillRect(food.x * cellSize, food.y * cellSize, cellSize, cellSize);
+
+    let headX = snake[0].x + dx;
+    let headY = snake[0].y + dy;
+
+    // столкновения
+    if (headX < 0 || headX >= cols || headY < 0 || headY >= rows || collision(headX, headY)) {
+        clearInterval(game);
+        alert("Игра окончена! Твой счёт: " + score);
+        return;
+    }
+
+    snake.unshift({x: headX, y: headY});
+
+    // проверка еды
+    if (headX === food.x && headY === food.y) {
+        score++;
+        scoreDisplay.textContent = score;
+        placeFood();
+    } else {
+        snake.pop();
+    }
+
+    // рисуем змейку
+    ctx.fillStyle = "lime";
+    for (let segment of snake) {
+        ctx.fillRect(segment.x * cellSize, segment.y * cellSize, cellSize, cellSize);
+    }
+}
+
+// проверка столкновения с собой
+function collision(x, y) {
+    for (let segment of snake) {
+        if (segment.x === x && segment.y === y) return true;
+    }
+    return false;
+}
+
+// случайная еда
+function placeFood() {
+    food.x = Math.floor(Math.random() * cols);
+    food.y = Math.floor(Math.random() * rows);
+    if (snake.some(segment => segment.x === food.x && segment.y === food.y)) {
+        placeFood();
+    }
+}
+
+// клавиши на ПК
+document.addEventListener("keydown", e => {
+    if (e.key === "ArrowUp") setDirection(0,-1);
+    if (e.key === "ArrowDown") setDirection(0,1);
+    if (e.key === "ArrowLeft") setDirection(-1,0);
+    if (e.key === "ArrowRight") setDirection(1,0);
+});
+
+// смена направления (ПК + кнопки на мобилке)
+function setDirection(newDx, newDy) {
+    if ((newDx === -dx && newDy === -dy) || (newDx === dx && newDy === dy)) return;
+    dx = newDx;
+    dy = newDy;
+}
+
+// кнопка заново
+restartBtn.addEventListener("click", startGame);
+
+// старт игры при загрузке
+startGame();
+</script>
+</body>
+</html>
